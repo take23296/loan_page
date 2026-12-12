@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>カードでお買い物｜マネーラボ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f2;color:#192945;font:15px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+header{background:white;border-bottom:1px solid #e5e6df}
+nav,main{width:min(1080px,92%);margin:auto}
+nav,.row,h2,.item,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav{height:70px;font-size:21px;font-weight:900}
+.logo{display:inline-block;background:#ff6749;width:35px;height:25px;border-radius:5px;transform:rotate(-12deg);vertical-align:middle;margin-right:10px;border-top:6px double white;box-shadow:3px 4px #1c304e}
+button,select{color:inherit;font:inherit;font-weight:700;border:1px solid #d9dee4;background:white;border-radius:12px;padding:10px;cursor:pointer}
+button:hover{border-color:#ff6847}
+button:active{transform:scale(.98)}
+nav button{font-size:13px;border-radius:30px;padding:7px 16px}
+h1{font-size:clamp(25px,4vw,38px);margin:32px 0 4px;letter-spacing:.03em}
+p{margin:0 0 22px;color:#57647a}
+.grid{display:grid;grid-template-columns:1.27fr 1fr;gap:24px;align-items:start}
+section,dialog{border:1px solid #e6e6df;background:white;border-radius:24px;padding:26px;box-shadow:0 5px 15px #232c4206;color:inherit}
+h2{justify-content:flex-start;font-size:20px;margin:0 0 20px}
+.num,.plus{background:#ff6847;color:white;border-radius:50%;display:inline-grid;place-items:center;width:31px;height:31px;font:bold 17px Arial}
+.pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.product{text-align:left;padding:0;overflow:hidden;border-radius:17px}
+.art{display:block;width:100%;height:136px}
+.item{padding:12px;font-size:14px;gap:2px}
+strong{display:block;font-size:19px;font-family:Arial,sans-serif}
+.plus{background:#192945;font-size:23px;flex:none}
+.card{background:linear-gradient(120deg,#182947,#304e79);position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:18px;padding:19px 22px;margin-bottom:23px;font-size:13px}
+.card svg{position:absolute;right:0;bottom:0;z-index:-1}
+.card b{font:bold 34px Arial}
+.chip{width:36px;height:27px;border-radius:6px;background:linear-gradient(130deg,#ffe4a3,#ce9f55);border:1px solid #ffd881;display:grid;place-items:center;color:#95753e;font-size:22px;line-height:1}
+.card .row:last-child{margin-top:16px;letter-spacing:2px}
+.circles{background:#ff6749;width:29px;height:29px;border-radius:50%;box-shadow:17px 0 #ffbe4e;margin-right:18px}
+#methods{gap:9px;margin:10px 0 16px}
+#methods button:before{content:'';display:inline-block;vertical-align:-2px;width:13px;height:13px;border:1px solid #b3bdce;border-radius:50%;margin-right:8px}
+[aria-pressed=true]{background:#fff3ef;border-color:#fa6343;box-shadow:inset 0 0 0 1px #fa6343}
+#methods [aria-pressed=true]:before{background:#ff6847;box-shadow:inset 0 0 0 3px white;border-color:#ff6847}
+.cta{background:#fa5939;color:white;width:100%;border:none;font-size:17px;padding:15px;margin-top:16px}
+.cta:disabled{background:#647187;cursor:default}
+.controls{margin:12px 0;flex-wrap:wrap}
+input{accent-color:#fa5939;width:100%;height:24px;margin:0}
+small,footer{color:#596780;font-size:13px}
+footer{margin:22px 0 44px}
+dialog{width:min(650px,96%);max-height:92dvh}
+dialog::backdrop{background:#11233988}
+dialog h2{margin:0}
+table{width:100%;text-align:right;border-collapse:collapse;font-size:14px;margin:16px 0}
+th,td{padding:10px 3px;border-bottom:1px solid #e6e8ed}
+tr>:first-child{text-align:left}
+.active{background:#ffefe8;font-weight:bold}
+h3{margin:20px 0 6px}
+#bars{display:flex;align-items:end;height:125px;gap:4px;border-bottom:1px solid #ccc;background:repeating-linear-gradient(#eee 0 1px,transparent 1px 25%)}
+#bars i{flex:1;background:#ff7756;border-radius:4px 4px 0 0}
+summary{cursor:pointer;padding:10px 0;font-weight:bold}
+#cart button{padding:4px 12px;margin:4px 0}
+@media(max-width:800px){
+.grid{grid-template-columns:1fr;gap:16px}
+section,dialog{padding:16px}
+nav{height:60px;font-size:18px}
+h1{margin-top:20px}
+.pairs{gap:8px}
+.art{height:100px}
+.item{font-size:12px;padding:8px 5px}
+strong{font-size:16px}
+.plus{width:25px;height:25px}
+h2{font-size:17px;margin-bottom:13px}
+table{font-size:clamp(10px,3vw,14px)}
+}
+</style>
+<header><nav><span><i class="logo"></i>マネーラボ</span><button onclick="location.reload()">↻　リセット</button></nav></header>
+<main>
+<h1>クレジットカードでお買い物</h1>
+<p>ほしいものを選んで、支払い方法によって総額がどう変わるか比べてみよう。</p>
+<div class="grid">
+<section><h2><span class="num">1</span>商品を選ぼう</h2>
+<div class="pairs" id="shop"></div>
+<div id="cart"></div>
+</section>
+<section><h2><span class="num">2</span>支払い方法を選ぼう</h2>
+<div class="card">
+<svg width="230" height="180" id="waves"></svg>
+<div class="row">お買い物合計<span class="chip">╫</span></div>
+<b id="total" aria-live="polite"></b>
+<div class="row"><span>••••　••••　••••　2026</span><i class="circles"></i></div></div>
+<b>支払い方法</b>
+<div class="pairs" id="methods"></div>
+<div id="settings"></div>
+<small id="desc"></small>
+<div class="row" style="margin-top:14px">初回の支払額<strong id="first"></strong></div>
+<button class="cta" id="compare">支払いを比較する　→</button>
+</section></div>
+<footer>授業用シミュレーションです。実際の注文や決済は発生しません。
+<details><summary>手数料と計算のしくみ</summary>
+一括・2回払いは手数料なし。分割・リボ払いは年率15%と仮定し、毎月の支払い前の元金残高に1.25%を掛け、1円未満を切り捨てます。初月と追加購入月も同じ計算です。分割は元金を等分し、端数を最終月に加算します。リボは元金定額方式です。どちらも手数料を別に加えて支払います。実際の料率や計算方法、選べる回数はカード会社やお店により異なります。</details></footer>
+</main>
+<dialog id="result" aria-labelledby="title"><div class="row"><h2 id="title">支払いを比べよう</h2><button onclick="result.close()">閉じる</button></div>
+<div id="report"></div>
+<h3>リボで毎月買い足すと？</h3>
+<div id="params"></div>
+<b>支払い後のショッピング残高</b>
+<div id="bars"></div><div class="row"><small>1か月目</small><small>12か月目</small></div>
+<div id="lesson" aria-live="polite"></div>
+<details><summary>12か月のリボ払い明細</summary><div id="history"></div></details>
+<button class="cta" onclick="result.close()">買い物に戻る</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id)
+const yen=n=>n.toLocaleString('ja-JP')+'円'
+$('waves').innerHTML=Array.from({length:30},(_,i)=>`<circle cx="245" cy="190" r="${55+i*5}" fill="none" stroke="#87bcff" opacity=".28"/>`).join('')
+const goods=[
+['ヘッドホン',18000,'#dbeaff',`<path d="M42 85V62a48 48 0 0 1 96 0V85" fill="none" stroke="#243250" stroke-width="14"/>
+<path d="M42 55a49 49 0 0 1 96 0" fill="none" stroke="#668dff" stroke-width="9"/>
+${[1,-1].map(d=>`<g transform="translate(${90-44*d} 86) scale(${d} 1) rotate(-16)"><rect x="-15" y="-21" width="32" height="45" rx="14" fill="#426bea"/><rect y="-26" width="21" height="55" rx="9" fill="#1c2a48"/><path d="M-9 -10v18" stroke="#a6cdff" stroke-width="4"/></g>`).join('')}`],
+['スニーカー',12000,'#ffe4d6',`<path fill="#fff" stroke="#29334b" stroke-width="3" d="M18 91L29 40Q45 56 68 32L119 73Q164 81 161 99Q151 112 20 104Z"/>
+<path fill="#f75e39" d="M20 89L29 46L52 53L43 79L113 70L133 79L106 95Z"/>
+<path d="M18 94Q130 104 161 94L160 104Q145 115 18 106Z" fill="#253351"/>
+<path d="M79 45l-17 9m27 0l-17 9m28 0l-16 9" stroke="#263556" stroke-width="5" stroke-linecap="round"/>`],
+['ゲーム機',36000,'#e5e0ff',`<rect x="12" y="30" width="156" height="76" rx="21" fill="#394260"/>
+<rect x="15" y="28" width="146" height="73" rx="19" fill="#8971f7"/>
+<rect x="41" y="28" width="98" height="76" fill="#192945"/>
+<rect x="48" y="35" width="84" height="60" rx="5" fill="#91d6ff"/>
+<path d="M48 95L86 48L115 95M90 95L119 64L132 80V95" fill="#4964cc"/>
+<circle cx="109" cy="49" r="9" fill="#ffdb70"/>
+<path d="M29 46v20m-10-10h20" stroke="#182343" stroke-width="6"/>
+<circle cx="150" cy="66" r="6" fill="#ff9577"/><circle cx="157" cy="50" r="5" fill="#ffe990"/>`],
+['カメラ',48000,'#d4f3e8',`<rect x="30" y="33" width="123" height="75" rx="11" fill="#203450"/>
+<path d="M30 57V40Q30 32 39 32H70L78 19H112L120 32H145Q153 32 153 41V57" fill="#879bad"/>
+<rect x="39" y="26" width="20" height="8" rx="3" fill="#26344e"/>
+<circle cx="98" cy="70" r="39" fill="#101d36" stroke="#ccddea" stroke-width="5"/>
+<circle cx="98" cy="70" r="26" fill="#395782" stroke="#697d98" stroke-width="4"/>
+<circle cx="98" cy="70" r="16" fill="#171e3b"/><circle cx="88" cy="59" r="7" fill="#73ebe2"/><circle cx="47" cy="45" r="5" fill="#ff7954"/>`]]
+const names=['一括払い','2回払い','分割払い','リボ払い']
+let qty=[0,0,0,0],sum=0,method=0,count=6,pay=5000,extra=10000
+$('shop').innerHTML=goods.map(([name,price,color,art],i)=>`<button class="product" onclick="change(${i},1)">
+<svg class="art" style="background:${color}" viewBox="0 0 180 136" aria-hidden="true"><ellipse cx="90" cy="118" rx="57" ry="6" opacity=".09"/><g transform="rotate(-9 90 68)">${art}</g></svg>
+<span class="item"><span>${name}<strong>${yen(price)}</strong></span><span class="plus">+</span></span></button>`).join('')
+function change(i,n){
+ qty[i]+=n
+ sum=qty.reduce((s,q,j)=>s+q*goods[j][1],0)
+ $('cart').innerHTML=qty.map((q,j)=>q?`<div class="row">${goods[j][0]} × ${q}<button aria-label="${goods[j][0]}を1点減らす" onclick="change(${j},-1)">−</button></div>`:'').join('')||'<small>＋ を押して商品を追加しよう</small>'
+ $('total').textContent=yen(sum)
+ $('compare').disabled=!sum
+ preview()
+}
+// 元金と手数料を分けて月ごとに計算
+function plan(i,months=0,add=0){
+ const times=[1,2,count,Math.ceil(sum/pay)][i]
+ let balance=sum,fees=0,rows=[]
+ for(let m=1;m<=(months||times);m++){
+  if(m>1) balance+=add
+  const fee=i<2?0:Math.floor(balance/80)
+  const principal=i===3?Math.min(balance,pay):m===times?balance:Math.floor(sum/times)
+  fees+=fee
+  balance-=principal
+  rows.push({m,fee,due:principal+fee,balance})
+ }
+ return {times,fees,rows}
+}
+function preview(){
+ $('first').textContent=yen(plan(method).rows[0]?.due||0)
+}
+function slider(label,id,value,min,action){
+ return `<label class="controls">${label}<b id="${id}">${yen(value)}</b><input type="range" min="${min}" max="30000" step="1000" value="${value}" oninput="$('${id}').textContent=yen(+this.value);${action}"></label>`
+}
+function choose(i){
+ method=i
+ $('methods').innerHTML=names.map((n,j)=>`<button aria-pressed="${i===j}" onclick="choose(${j})">${n}</button>`).join('')
+ $('settings').innerHTML=i===2?`<label class="controls">支払い回数<select onchange="count=+this.value;preview()">${[3,6,12,24].map(c=>`<option value="${c}" ${count===c?'selected':''}>${c}回</option>`).join('')}</select></label>`:i===3?slider('毎月返す元金','monthly',pay,1000,'pay=+this.value;preview()'):''
+ $('desc').textContent=['次の支払日に全額を支払います。手数料は0円です。','半分ずつ2か月で支払います。手数料は0円です。','回数を決めて元金を分け、年率15%の手数料を加えます。','毎月決まった元金に年率15%の手数料を加えます。残高によって支払い期間が変わります。'][i]
+ preview()
+}
+function report(){
+ $('report').innerHTML=`<small>${yen(sum)}の買い物のみ。分割・リボは年率15%で試算。</small><table><tr><th>方法</th><th>回数</th><th>初回</th><th>手数料計</th><th>総額</th></tr>${names.map((name,i)=>{
+ const {times,fees,rows}=plan(i)
+ return `<tr class="${method===i?'active':''}"><td>${name}</td><td>${times}回</td><td>${yen(rows[0].due)}</td><td>${yen(fees)}</td><td>${yen(sum+fees)}</td></tr>`
+ }).join('')}</table>`
+ const {fees,rows}=plan(3,12,extra)
+ const peak=Math.max(sum,...rows.map(r=>r.balance))
+ $('bars').innerHTML=rows.map(r=>`<i title="${r.m}か月目：${yen(r.balance)}" style="height:${100*r.balance/peak}%"></i>`).join('')
+ $('lesson').innerHTML=`<strong>12か月後の残高　${yen(rows[11].balance)}</strong>1年間の手数料は${yen(fees)}。追加購入が${extra>pay?'毎月返す元金を上回り、残高が毎月'+yen(extra-pay)+'ずつ増えます。買い足しを0円にして比べてみよう。':extra===pay?'返す元金と同額なので、初回支払い後の残高は変わりません。':'返す元金より少ないので、残高はゼロになるまで減ります。'}`
+ $('history').innerHTML='<table><tr><th>月</th><th>購入額</th><th>支払額</th><th>うち手数料</th><th>残高</th></tr>'+rows.map(r=>`<tr><td>${r.m}</td><td>${yen(r.m===1?sum:extra)}</td><td>${yen(r.due)}</td><td>${yen(r.fee)}</td><td>${yen(r.balance)}</td></tr>`).join('')+'</table>'
+}
+$('compare').onclick=()=>{
+ $('params').innerHTML=slider('毎月返す元金（手数料は別）','base',pay,1000,'pay=+this.value;report()')+slider('2か月目からの毎月の追加購入','add',extra,0,'extra=+this.value;report()')
+ report()
+ $('result').showModal()
+ $('result').scrollTop=0
+}
+$('result').onclose=()=>choose(method)
+choose(0)
+change(0,0)
+</script>
+</html>
