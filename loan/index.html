@@ -68,6 +68,13 @@ strong{font-size:16px}
 h2{font-size:17px;margin-bottom:13px}
 table{font-size:clamp(10px,3vw,14px)}
 }
+#state{background:#edf4ff;padding:14px;border-radius:14px}
+#buy{background:#192945;color:white}
+#decision small{color:inherit;display:block;font-weight:400}
+#bars{gap:1px;overflow-x:auto}
+#bars i{min-width:3px}
+#history{overflow:auto}
+#history table{white-space:nowrap}
 </style>
 <header><nav><span><i class="logo"></i>マネーラボ</span><button onclick="location.reload()">↻　リセット</button></nav></header>
 <main>
@@ -93,16 +100,24 @@ table{font-size:clamp(10px,3vw,14px)}
 </section></div>
 <footer>授業用シミュレーションです。実際の注文や決済は発生しません。
 <details><summary>手数料と計算のしくみ</summary>
-一括・2回払いは手数料なし。分割・リボ払いは年率15%と仮定し、毎月の支払い前の元金残高に1.25%を掛け、1円未満を切り捨てます。初月と追加購入月も同じ計算です。分割は元金を等分し、端数を最終月に加算します。リボは元金定額方式です。どちらも手数料を別に加えて支払います。実際の料率や計算方法、選べる回数はカード会社やお店により異なります。</details></footer>
+一括・2回払いは手数料なし。分割・リボ払いは年率15%と仮定し、毎月の支払い前の元金残高に1.25%を掛け、1円未満を切り捨てます。初月と追加購入月も同じ計算です。分割は元金を等分し、端数を最終月に加算します。リボは<a href="https://www.rakuten-card.co.jp/adjustment/revo/" target="_blank" rel="noopener">楽天カードの最低支払い元金の例</a>を参考に、残高20万円まで3,000円、超過分は5万円ごと（端数切り上げ）に1,000円を加算し、残高を上限とします。どちらも手数料を別に加えて支払います。実際の料率や計算方法、選べる回数はカード会社やお店により異なります。</details></footer>
 </main>
 <dialog id="result" aria-labelledby="title"><div class="row"><h2 id="title">支払いを比べよう</h2><button onclick="result.close()">閉じる</button></div>
 <div id="report"></div>
-<h3>リボで毎月買い足すと？</h3>
-<div id="params"></div>
-<b>支払い後のショッピング残高</b>
-<div id="bars"></div><div class="row"><small>1か月目</small><small>12か月目</small></div>
-<div id="lesson" aria-live="polite"></div>
-<details><summary>12か月のリボ払い明細</summary><div id="history"></div></details>
+<h3>リボ払いを月ごとに体験</h3>
+<small>1回目の返済が終わりました。2か月目から完済まで、毎月の行動を選ぼう。</small>
+<label class="controls">完済の目標（返済回数）<select id="goal" onchange="render()"></select></label>
+<div id="state" aria-live="polite"></div>
+<div id="decision">
+<h3 id="question"></h3>
+<label class="controls">買い物の金額<strong id="amount"></strong>
+<input type="range" id="purchase" min="1000" max="50000" step="1000" value="10000" oninput="options()"></label>
+<div class="pairs"><button id="skip" onclick="advance(0)"></button><button id="buy" onclick="advance(+$('purchase').value)"></button></div>
+</div>
+<div class="controls"><button id="undo" onclick="rows.pop();render()">1か月戻る</button><button onclick="start()">初回からやり直す</button></div>
+<b>支払い後の残高の推移</b>
+<div id="bars"></div><div class="row"><small>1か月目</small><small id="last"></small></div>
+<details><summary>毎月の明細を見る</summary><div id="history"></div></details>
 <button class="cta" onclick="result.close()">買い物に戻る</button>
 </dialog>
 <script>
@@ -132,7 +147,7 @@ ${[1,-1].map(d=>`<g transform="translate(${90-44*d} 86) scale(${d} 1) rotate(-16
 <circle cx="98" cy="70" r="26" fill="#395782" stroke="#697d98" stroke-width="4"/>
 <circle cx="98" cy="70" r="16" fill="#171e3b"/><circle cx="88" cy="59" r="7" fill="#73ebe2"/><circle cx="47" cy="45" r="5" fill="#ff7954"/>`]]
 const names=['一括払い','2回払い','分割払い','リボ払い']
-let qty=[0,0,0,0],sum=0,method=0,count=6,pay=5000,extra=10000
+let qty=[0,0,0,0],sum=0,method=0,count=6,rows=[]
 $('shop').innerHTML=goods.map(([name,price,color,art],i)=>`<button class="product" onclick="change(${i},1)">
 <svg class="art" style="background:${color}" viewBox="0 0 180 136" aria-hidden="true"><ellipse cx="90" cy="118" rx="57" ry="6" opacity=".09"/><g transform="rotate(-9 90 68)">${art}</g></svg>
 <span class="item"><span>${name}<strong>${yen(price)}</strong></span><span class="plus">+</span></span></button>`).join('')
@@ -145,13 +160,32 @@ function change(i,n){
  preview()
 }
 // 元金と手数料を分けて月ごとに計算
-function plan(i,months=0,add=0){
- const times=[1,2,count,Math.ceil(sum/pay)][i]
+function payment(m,previous,add){
+ const before=previous+add
+ const minimum=3000+1000*Math.ceil(Math.max(0,before-200000)/50000)
+ const principal=Math.min(before,minimum)
+ const fee=Math.floor(before/80)
+ return {m,add,principal,fee,due:principal+fee,balance:before-principal}
+}
+function forecast(balance){
+ const future=[]
+ while(balance>0){
+  const row=payment(future.length+1,balance,0)
+  future.push(row)
+  balance=row.balance
+ }
+ return future
+}
+function plan(i){
+ if(i===3){
+  const rows=forecast(sum)
+  return {rows,times:rows.length,fees:rows.reduce((s,r)=>s+r.fee,0)}
+ }
+ const times=[1,2,count][i]
  let balance=sum,fees=0,rows=[]
- for(let m=1;m<=(months||times);m++){
-  if(m>1) balance+=add
+ for(let m=1;m<=times;m++){
   const fee=i<2?0:Math.floor(balance/80)
-  const principal=i===3?Math.min(balance,pay):m===times?balance:Math.floor(sum/times)
+  const principal=m===times?balance:Math.floor(sum/times)
   fees+=fee
   balance-=principal
   rows.push({m,fee,due:principal+fee,balance})
@@ -161,14 +195,12 @@ function plan(i,months=0,add=0){
 function preview(){
  $('first').textContent=yen(plan(method).rows[0]?.due||0)
 }
-function slider(label,id,value,min,action){
- return `<label class="controls">${label}<b id="${id}">${yen(value)}</b><input type="range" min="${min}" max="30000" step="1000" value="${value}" oninput="$('${id}').textContent=yen(+this.value);${action}"></label>`
-}
 function choose(i){
  method=i
+ $('compare').textContent=i===3?'リボ払いを体験する　→':'支払いを比較する　→'
  $('methods').innerHTML=names.map((n,j)=>`<button aria-pressed="${i===j}" onclick="choose(${j})">${n}</button>`).join('')
- $('settings').innerHTML=i===2?`<label class="controls">支払い回数<select onchange="count=+this.value;preview()">${[3,6,12,24].map(c=>`<option value="${c}" ${count===c?'selected':''}>${c}回</option>`).join('')}</select></label>`:i===3?slider('毎月返す元金','monthly',pay,1000,'pay=+this.value;preview()'):''
- $('desc').textContent=['次の支払日に全額を支払います。手数料は0円です。','半分ずつ2か月で支払います。手数料は0円です。','回数を決めて元金を分け、年率15%の手数料を加えます。','毎月決まった元金に年率15%の手数料を加えます。残高によって支払い期間が変わります。'][i]
+ $('settings').innerHTML=i===2?`<label class="controls">支払い回数<select onchange="count=+this.value;preview()">${[3,6,12,24].map(c=>`<option value="${c}" ${count===c?'selected':''}>${c}回</option>`).join('')}</select></label>`:''
+ $('desc').textContent=['次の支払日に全額を支払います。手数料は0円です。','半分ずつ2か月で支払います。手数料は0円です。','回数を決めて元金を分け、年率15%の手数料を加えます。','残高20万円まで毎月の元金は最大3,000円。20万円を超えると5万円ごとに1,000円増えます。手数料は別途年率15%で試算します。'][i]
  preview()
 }
 function report(){
@@ -176,19 +208,61 @@ function report(){
  const {times,fees,rows}=plan(i)
  return `<tr class="${method===i?'active':''}"><td>${name}</td><td>${times}回</td><td>${yen(rows[0].due)}</td><td>${yen(fees)}</td><td>${yen(sum+fees)}</td></tr>`
  }).join('')}</table>`
- const {fees,rows}=plan(3,12,extra)
+}
+function start(){
+ rows=[payment(1,0,sum)]
+ $('purchase').value=10000
+ render()
+}
+function options(){
+ const current=rows.at(-1)
+ const amount=+$('purchase').value
+ $('amount').textContent=yen(amount)
+ for(const [id,label,add] of [['skip','買い物しない',0],['buy','買い物する',amount]]){
+  const next=payment(current.m+1,current.balance,add)
+  $(id).innerHTML=`${label}<small>支払額 ${yen(next.due)}<br>残高 ${yen(next.balance)}</small>`
+ }
+}
+function advance(add){
+ const current=rows.at(-1)
+ if(!current.balance)return
+ rows.push(payment(current.m+1,current.balance,add))
+ render()
+}
+function render(){
+ const {m,principal,fee,due,balance}=rows.at(-1)
+ const future=forecast(balance)
+ const times=m+future.length
+ const diff=times-Number($('goal').value)
+ const fees=rows.reduce((s,r)=>s+r.fee,0)
+ const totalFees=future.reduce((s,r)=>s+r.fee,fees)
+ const spent=rows.reduce((s,r)=>s+r.add,0)
+ const original=plan(3)
+ $('state').innerHTML=`<b>${m}回目の返済後${balance?'':' ・ 完済！'}</b>
+ <strong>残高 ${yen(balance)}</strong>
+ 今月の支払額 ${yen(due)}（元金 ${yen(principal)} ＋ 手数料 ${yen(fee)}）<br>
+ <small>購入累計 ${yen(spent)} ／ 手数料累計 ${yen(fees)}</small><hr>
+ ${balance?'今後買わなければ全':'全'}${times}回で完済（${diff===0?'目標どおり':'目標より'+Math.abs(diff)+'回'+(diff>0?'多い':'少ない')}）<br>
+ 支払い総額${balance?'の見込み':''} ${yen(spent+totalFees)}（うち手数料 ${yen(totalFees)}）<br>
+ <small>初回だけの購入と比べて、返済は＋${times-original.times}回、手数料は＋${yen(totalFees-original.fees)}。</small>`
+ $('decision').hidden=!balance
+ $('undo').disabled=m===1
+ $('question').textContent=(m+1)+'か月目はどうする？'
+ if(balance)options()
  const peak=Math.max(sum,...rows.map(r=>r.balance))
- $('bars').innerHTML=rows.map(r=>`<i title="${r.m}か月目：${yen(r.balance)}" style="height:${100*r.balance/peak}%"></i>`).join('')
- $('lesson').innerHTML=`<strong>12か月後の残高　${yen(rows[11].balance)}</strong>1年間の手数料は${yen(fees)}。追加購入が${extra>pay?'毎月返す元金を上回り、残高が毎月'+yen(extra-pay)+'ずつ増えます。買い足しを0円にして比べてみよう。':extra===pay?'返す元金と同額なので、初回支払い後の残高は変わりません。':'返す元金より少ないので、残高はゼロになるまで減ります。'}`
- $('history').innerHTML='<table><tr><th>月</th><th>購入額</th><th>支払額</th><th>うち手数料</th><th>残高</th></tr>'+rows.map(r=>`<tr><td>${r.m}</td><td>${yen(r.m===1?sum:extra)}</td><td>${yen(r.due)}</td><td>${yen(r.fee)}</td><td>${yen(r.balance)}</td></tr>`).join('')+'</table>'
+ $('bars').innerHTML=rows.map(r=>`<i title="${r.m}か月目 ${yen(r.balance)}" style="height:${100*r.balance/peak}%"></i>`).join('')
+ $('bars').scrollLeft=$('bars').scrollWidth
+ $('last').textContent=m>1?m+'か月目':''
+ $('history').innerHTML='<table><tr><th>月</th><th>購入額</th><th>元金返済</th><th>手数料</th><th>支払額</th><th>残高</th></tr>'+rows.map(r=>`<tr><td>${r.m}</td><td>${yen(r.add)}</td><td>${yen(r.principal)}</td><td>${yen(r.fee)}</td><td>${yen(r.due)}</td><td>${yen(r.balance)}</td></tr>`).join('')+'</table>'
 }
 $('compare').onclick=()=>{
- $('params').innerHTML=slider('毎月返す元金（手数料は別）','base',pay,1000,'pay=+this.value;report()')+slider('2か月目からの毎月の追加購入','add',extra,0,'extra=+this.value;report()')
  report()
+ const initial=plan(3).times
+ $('goal').innerHTML=Array.from({length:Math.max(120,initial)},(_,i)=>`<option value="${i+1}" ${i+1===initial?'selected':''}>${i+1}回</option>`).join('')
+ start()
  $('result').showModal()
  $('result').scrollTop=0
 }
-$('result').onclose=()=>choose(method)
 choose(0)
 change(0,0)
 </script>
