@@ -27,12 +27,16 @@ h2{justify-content:flex-start;font-size:20px;margin:0 0 20px}
 .item{padding:12px;font-size:14px;gap:2px}
 strong{display:block;font-size:19px;font-family:Arial,sans-serif}
 .plus{background:#192945;font-size:23px;flex:none}
-.card{background:linear-gradient(120deg,#182947,#304e79);position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:18px;padding:19px 22px;margin-bottom:23px;font-size:13px}
-.card svg{position:absolute;right:0;bottom:0;z-index:-1}
+.card{background:linear-gradient(114deg,#003c36 5%,#006453 64%,#02846b);position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:18px;padding:19px 22px;margin-bottom:23px;font-size:13px}
+.card:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(125deg,transparent 55%,#b1dc4938 55% 70%,transparent 70%),linear-gradient(55deg,transparent 65%,#062f3299 65%),repeating-linear-gradient(125deg,transparent 0 3px,#ffffff0a 3px 4px)}
+.brand{font:bold italic 17px Arial;letter-spacing:1px;margin-bottom:16px}
+.brand:before{content:"";display:inline-block;width:18px;height:12px;transform:skew(-35deg);background:linear-gradient(#d4ed58 44%,transparent 44% 56%,#fff 56%);margin-right:9px}
+#itemChoice{max-width:100%;font-size:14px}
+@media(min-width:801px){.grid section:last-child{position:sticky;top:12px}}
 .card b{font:bold 34px Arial}
 .chip{width:36px;height:27px;border-radius:6px;background:linear-gradient(130deg,#ffe4a3,#ce9f55);border:1px solid #ffd881;display:grid;place-items:center;color:#95753e;font-size:22px;line-height:1}
 .card .row:last-child{margin-top:16px;letter-spacing:2px}
-.circles{background:#ff6749;width:29px;height:29px;border-radius:50%;box-shadow:17px 0 #ffbe4e;margin-right:18px}
+.visa{font:italic 900 26px Arial;letter-spacing:-1px}
 #methods{gap:9px;margin:10px 0 16px}
 #methods button:before{content:'';display:inline-block;vertical-align:-2px;width:13px;height:13px;border:1px solid #b3bdce;border-radius:50%;margin-right:8px}
 [aria-pressed=true]{background:#fff3ef;border-color:#fa6343;box-shadow:inset 0 0 0 1px #fa6343}
@@ -87,10 +91,10 @@ table{font-size:clamp(10px,3vw,14px)}
 </section>
 <section><h2><span class="num">2</span>支払い方法を選ぼう</h2>
 <div class="card">
-<svg width="230" height="180" id="waves"></svg>
+<div class="brand">MONEY LAB</div>
 <div class="row">お買い物合計<span class="chip">╫</span></div>
 <b id="total" aria-live="polite"></b>
-<div class="row"><span>••••　••••　••••　2026</span><i class="circles"></i></div></div>
+<div class="row"><span>教材用カード</span><i class="visa">VISA</i></div></div>
 <b>支払い方法</b>
 <div class="pairs" id="methods"></div>
 <div id="settings"></div>
@@ -110,8 +114,9 @@ table{font-size:clamp(10px,3vw,14px)}
 <div id="state" aria-live="polite"></div>
 <div id="decision">
 <h3 id="question"></h3>
+<label class="controls">追加する商品<select id="itemChoice" onchange="if(this.value)$('purchase').value=this.value;previewChoices()"></select></label>
 <label class="controls">買い物の金額<strong id="amount"></strong>
-<input type="range" id="purchase" min="1000" max="50000" step="1000" value="10000" oninput="options()"></label>
+<input type="range" id="purchase" min="1000" max="200000" step="1000" value="10000" oninput="$('itemChoice').value='';previewChoices()"></label>
 <div class="pairs"><button id="skip" onclick="advance(0)"></button><button id="buy" onclick="advance(+$('purchase').value)"></button></div>
 </div>
 <div class="controls"><button id="undo" onclick="rows.pop();render()">1か月戻る</button><button onclick="start()">初回からやり直す</button></div>
@@ -123,8 +128,26 @@ table{font-size:clamp(10px,3vw,14px)}
 <script>
 const $=id=>document.getElementById(id)
 const yen=n=>n.toLocaleString('ja-JP')+'円'
-$('waves').innerHTML=Array.from({length:30},(_,i)=>`<circle cx="245" cy="190" r="${55+i*5}" fill="none" stroke="#87bcff" opacity=".28"/>`).join('')
+
 const goods=[
+['最新タブレット',100000,'#d7efef',`<rect x="28" y="22" width="124" height="91" rx="9" fill="#1a3143"/>
+<rect x="34" y="28" width="112" height="79" rx="5" fill="#60c7c9"/>
+<path d="M34 93Q70 19 146 45V104H34" fill="#1976a4"/><path d="M34 104Q105 98 146 50V104Z" fill="#133c70"/>
+<path d="M56 17H139" stroke="white" stroke-width="6" stroke-linecap="round"/>`],
+['最新スマホ',150000,'#ffe8cc',`<g transform="rotate(-9 73 65)"><rect x="41" y="13" width="56" height="108" rx="11" fill="#ee8545"/>
+<rect x="45" y="17" width="33" height="34" rx="8" fill="#ffac71"/>
+<path d="M54 26v16m14-8h.1" stroke="#23304a" stroke-width="12" stroke-linecap="round" stroke-dasharray=".1 15.9"/></g>
+<g transform="rotate(19 112 70)"><rect x="84" y="14" width="56" height="108" rx="11" fill="#171f36"/>
+<rect x="88" y="18" width="48" height="100" rx="8" fill="#ffb662"/>
+<path d="M88 96Q130 82 136 41V107Q136 118 127 118H97Q88 118 88 108Z" fill="#eb5645"/>
+<rect x="103" y="21" width="18" height="5" rx="3" fill="#161d38"/></g>`],
+['最新PC',200000,'#e3e8fa',`<rect x="30" y="20" width="120" height="80" rx="6" fill="#16253c"/>
+<path fill="#a694ff" d="M35 26H145V94H35Z"/><path fill="#615beb" d="M35 94Q57 33 145 45V94Z"/><path fill="#2b388f" d="M35 94Q123 75 145 47V94Z"/>
+<path fill="#94a6bc" d="M12 111H168L162 116H18Z"/><path fill="#d9e0ea" d="M30 99H150L168 111H12Z"/>
+<path d="M74 107H106" stroke="#879eb3" stroke-width="4"/>`],
+['イヤホン',30000,'#f3dfef',`<rect x="45" y="63" width="90" height="54" rx="21" fill="#fff" stroke="#c4bfd5" stroke-width="3"/>
+<path d="M46 83H134" stroke="#b8b6cb" stroke-width="2"/><circle cx="90" cy="91" r="2" fill="#24ac80"/>
+${[1,-1].map(d=>`<g transform="translate(${90-26*d} 30) scale(${d} 1) rotate(-20)"><path d="M8 2V25" stroke="#fff" stroke-width="12" stroke-linecap="round"/><ellipse rx="17" ry="12" fill="white"/><ellipse cx="-10" rx="5" ry="8" fill="#30415a"/></g>`).join('')}`],
 ['ヘッドホン',18000,'#dbeaff',`<path d="M42 85V62a48 48 0 0 1 96 0V85" fill="none" stroke="#243250" stroke-width="14"/>
 <path d="M42 55a49 49 0 0 1 96 0" fill="none" stroke="#668dff" stroke-width="9"/>
 ${[1,-1].map(d=>`<g transform="translate(${90-44*d} 86) scale(${d} 1) rotate(-16)"><rect x="-15" y="-21" width="32" height="45" rx="14" fill="#426bea"/><rect y="-26" width="21" height="55" rx="9" fill="#1c2a48"/><path d="M-9 -10v18" stroke="#a6cdff" stroke-width="4"/></g>`).join('')}`],
@@ -147,7 +170,7 @@ ${[1,-1].map(d=>`<g transform="translate(${90-44*d} 86) scale(${d} 1) rotate(-16
 <circle cx="98" cy="70" r="26" fill="#395782" stroke="#697d98" stroke-width="4"/>
 <circle cx="98" cy="70" r="16" fill="#171e3b"/><circle cx="88" cy="59" r="7" fill="#73ebe2"/><circle cx="47" cy="45" r="5" fill="#ff7954"/>`]]
 const names=['一括払い','2回払い','分割払い','リボ払い']
-let qty=[0,0,0,0],sum=0,method=0,count=6,rows=[]
+let qty=goods.map(()=>0),sum=0,method=0,count=6,rows=[]
 $('shop').innerHTML=goods.map(([name,price,color,art],i)=>`<button class="product" onclick="change(${i},1)">
 <svg class="art" style="background:${color}" viewBox="0 0 180 136" aria-hidden="true"><ellipse cx="90" cy="118" rx="57" ry="6" opacity=".09"/><g transform="rotate(-9 90 68)">${art}</g></svg>
 <span class="item"><span>${name}<strong>${yen(price)}</strong></span><span class="plus">+</span></span></button>`).join('')
@@ -209,12 +232,14 @@ function report(){
  return `<tr class="${method===i?'active':''}"><td>${name}</td><td>${times}回</td><td>${yen(rows[0].due)}</td><td>${yen(fees)}</td><td>${yen(sum+fees)}</td></tr>`
  }).join('')}</table>`
 }
+$('itemChoice').innerHTML='<option value="">金額を自由に設定</option>'+goods.map(([name,price])=>`<option value="${price}">${name}（${yen(price)}）</option>`).join('')
 function start(){
+ $('itemChoice').value=''
  rows=[payment(1,0,sum)]
  $('purchase').value=10000
  render()
 }
-function options(){
+function previewChoices(){
  const current=rows.at(-1)
  const amount=+$('purchase').value
  $('amount').textContent=yen(amount)
@@ -248,7 +273,7 @@ function render(){
  $('decision').hidden=!balance
  $('undo').disabled=m===1
  $('question').textContent=(m+1)+'か月目はどうする？'
- if(balance)options()
+ if(balance)previewChoices()
  const peak=Math.max(sum,...rows.map(r=>r.balance))
  $('bars').innerHTML=rows.map(r=>`<i title="${r.m}か月目 ${yen(r.balance)}" style="height:${100*r.balance/peak}%"></i>`).join('')
  $('bars').scrollLeft=$('bars').scrollWidth
